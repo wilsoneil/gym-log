@@ -299,7 +299,7 @@ function homeView(){
  <ol>${PLAN[next].items.map(i=>`<li>${esc(EX[i[0]].n)}</li>`).join('')}</ol>
  <div class="go"><button class="btn w" data-act="start" data-w="${next}">Start Workout ${next}</button><button class="btn o" data-act="start" data-w="${other}">Do ${other}</button></div></section>
  ${flagsHtml()}
- ${done[0]?`<details class="card"><summary>Last: ${esc(fmtDate(done[0].date))} · Workout ${esc(done[0].w)}<small>${Math.max(1,Math.round((done[0].end-done[0].start)/60000))} min</small></summary>${sessRows(done[0])}${done[0].notes?`<p class="note"><b>Notes:</b> ${esc(done[0].notes)}</p>`:''}</details>`:''}`}
+ ${done[0]?`<details class="card" open><summary>Last: ${esc(fmtDate(done[0].date))} · Workout ${esc(done[0].w)}<small>${Math.max(1,Math.round((done[0].end-done[0].start)/60000))} min</small></summary>${sessRows(done[0])}${done[0].notes?`<p class="note"><b>Notes:</b> ${esc(done[0].notes)}</p>`:''}</details>`:''}`}
 
 function stepper(f,v,ph,unit){return `<div class="stp"><button data-act="dec" data-f="${f}" aria-label="Less">−</button><label class="v${unit?'':' nu'}"><input data-f="${f}" inputmode="decimal" value="${esc(v??'')}" placeholder="${esc(ph??'–')}" aria-label="${f==='w'?'Weight in kg':'Reps'}">${unit?`<span>${unit}</span>`:''}</label><button data-act="inc" data-f="${f}" aria-label="More">+</button></div>`}
 function setRow(e,i,s,j){const u=EX[e.k].u;
