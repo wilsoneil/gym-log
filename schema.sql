@@ -14,3 +14,4 @@ create policy "Own sessions" on public.sessions
   with check (user_id = auth.uid());
 create index if not exists sessions_user_start on public.sessions (user_id, start);
 grant select, insert, update, delete on public.sessions to authenticated;
+grant select on public.sessions to service_role;
