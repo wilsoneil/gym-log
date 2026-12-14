@@ -361,12 +361,13 @@ let showCal=false;
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function calView(){const byDay={};for(const s of sessions)if(s.end){(byDay[s.date]=byDay[s.date]||[]).push(s.w)}
  const now=new Date(),first=sessions.length?new Date(Math.min(...sessions.map(s=>s.start))):now;
- let n=(now.getFullYear()-first.getFullYear())*12+now.getMonth()-first.getMonth()+1;n=Math.max(3,Math.min(12,n));
+ let n=(now.getFullYear()-first.getFullYear())*12+now.getMonth()-first.getMonth()+1;n=Math.max(1,Math.min(12,n));
  const todayK=ymd(now),months=[];
  for(let m=0;m<n;m++){const d0=new Date(now.getFullYear(),now.getMonth()-m,1),y=d0.getFullYear(),mo=d0.getMonth(),len=new Date(y,mo+1,0).getDate(),lead=(d0.getDay()+6)%7;
   let cells='',count=0;for(let i=0;i<lead;i++)cells+='<i></i>';
   for(let day=1;day<=len;day++){const k=y+'-'+pad(mo+1)+'-'+pad(day),w=byDay[k];if(w)count++;
    cells+=`<i class="${w?'on':''}${k===todayK?' td':''}"${w?` aria-label="${day}: Workout ${esc(w.join(' and '))}"`:''}>${day}${w?`<small>${esc(w.join(''))}</small>`:''}</i>`}
+  if(m>0&&!count)continue;
   months.push(`<div class="card"><div class="exh"><h3 style="font-size:18px">${d0.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><span class="unit">${count} ${count===1?'visit':'visits'}</span></div><div class="cal"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cells}</div></div>`)}
  return `<button class="link" data-act="calback">← History</button><div class="shead"><h2>Calendar</h2><p>Red = gym day</p></div>${months.join('')}`}
 function historyView(){if(showCal)return calView();const list=sessions.slice().sort((a,b)=>b.start-a.start);
