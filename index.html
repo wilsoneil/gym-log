@@ -147,7 +147,7 @@ svg.mc .hit,svg.mc g[data-act]{cursor:pointer}
 .stl{color:var(--red);font-size:12px;white-space:nowrap}
 </style>
 <style>
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;padding:10px 6px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center;padding:10px 6px}
 .stats b{display:block;font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif}
 .stats span{display:block;font-size:12px;color:var(--mute);line-height:1.2;margin-top:2px}
 .login{display:grid;gap:10px;padding:16px}
@@ -284,10 +284,8 @@ const exName=k=>EX[k]?`${esc(EX[k].n)}${EX[k].custom?' <small class="cst">custom
 function sessRows(s){return (s.ex||[]).filter(e=>EX[e.k]&&e.sets.some(x=>x.d)).map(e=>`<div class="hrow"><span>${exName(e.k)}</span><span>${esc(setsText(e.k,e.sets.filter(x=>x.d)))}</span></div>`).join('')}
 function statsHtml(){const done=sessions.filter(s=>s.end);if(!done.length)return '';
  const now=Date.now(),per=(done.filter(s=>now-s.start<28*864e5).length/4).toFixed(1);
- const d=new Date(),month=done.filter(s=>s.start>=new Date(d.getFullYear(),d.getMonth(),1).getTime()).length;
  const days=Math.round((new Date().setHours(0,0,0,0)-new Date(Math.max(...done.map(s=>s.start))).setHours(0,0,0,0))/864e5);
- const ago=days===0?'Today':days===1?'Yesterday':days+' days';
- return `<div class="card stats"><div><b>${per}</b><span>a week, last 4 wks</span></div><div><b>${month}</b><span>this month</span></div><div><b>${esc(ago)}</b><span>${days>1?'since last':'last workout'}</span></div></div>`}
+ return `<div class="card stats"><div><b>${per}</b><span>visits a week, last 4 wks</span></div><div><b>${days}</b><span>${days===1?'day':'days'} since last visit</span></div></div>`}
 function homeView(){
  const done=sessions.filter(s=>s.end).sort((a,b)=>b.start-a.start);
  const next=done[0]?(done[0].w==='A'?'B':'A'):'A',other=next==='A'?'B':'A';
