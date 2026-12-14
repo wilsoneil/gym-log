@@ -283,9 +283,9 @@ function flagsHtml(){const {up,st}=flagsFor();if(!up.length&&!st.length)return '
 const exName=k=>EX[k]?`${esc(EX[k].n)}${EX[k].custom?' <small class="cst">custom</small>':''}`:esc(k);
 function sessRows(s){return (s.ex||[]).filter(e=>EX[e.k]&&e.sets.some(x=>x.d)).map(e=>`<div class="hrow"><span>${exName(e.k)}</span><span>${esc(setsText(e.k,e.sets.filter(x=>x.d)))}</span></div>`).join('')}
 function statsHtml(){const done=sessions.filter(s=>s.end);if(!done.length)return '';
- const now=Date.now(),per=(done.filter(s=>now-s.start<28*864e5).length/4).toFixed(1);
+ const now=Date.now(),first=Math.min(...done.map(s=>s.start)),wks=Math.min(4,Math.max(1,Math.ceil((now-first)/(7*864e5)))),per=+(done.filter(s=>now-s.start<wks*7*864e5).length/wks).toFixed(1);
  const days=Math.round((new Date().setHours(0,0,0,0)-new Date(Math.max(...done.map(s=>s.start))).setHours(0,0,0,0))/864e5);
- return `<div class="card stats"><div><b>${per}</b><span>visits a week, last 4 wks</span></div><div><b>${days}</b><span>${days===1?'day':'days'} since last visit</span></div></div>`}
+ return `<div class="card stats"><div><b>${per}</b><span>visits a week${wks<4?' so far':', last 4 wks'}</span></div><div><b>${days}</b><span>${days===1?'day':'days'} since last visit</span></div></div>`}
 function homeView(){
  const done=sessions.filter(s=>s.end).sort((a,b)=>b.start-a.start);
  const next=done[0]?(done[0].w==='A'?'B':'A'):'A',other=next==='A'?'B':'A';
