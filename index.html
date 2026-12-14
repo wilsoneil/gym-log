@@ -161,6 +161,15 @@ svg.mc .hit,svg.mc g[data-act]{cursor:pointer}
 .stats{padding:6px}.stats b{font-size:22px}
 .flags li{padding:4px 0;font-size:14px}
 </style>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;text-align:center}
+.cal b{font-size:11px;color:var(--mute);font-weight:600}
+.cal i{font-style:normal;font-size:13px;line-height:1;border-radius:8px;aspect-ratio:1;display:grid;place-content:center;color:var(--mute);background:var(--soft)}
+.cal i:empty{background:none}
+.cal i.on{background:var(--red);color:var(--onred);font-weight:700}
+.cal i small{display:block;font-size:9px;font-weight:600;opacity:.85;margin-top:1px}
+.cal i.td{outline:2px solid var(--ink);outline-offset:-2px}
+</style>
 <nav><div class="wrap">
 <button data-view="today" aria-current="page">Today</button>
 <button data-view="progress">Progress</button>
@@ -348,9 +357,21 @@ function detailView(k){const E=EX[k],h=history(k),st=stalled(k);
  <svg class="mc" data-kind="d" data-k="${esc(k)}" role="img" aria-label="${esc(E.n)} chart"></svg></div>
  <div class="card"><p class="lbl">Sessions</p>${h.slice().reverse().map(x=>`<div class="hrow"><span>${esc(fmtDate(x.date))}</span><span>${esc(setsText(k,x.sets))}</span></div>`).join('')}</div>`}
 
-function historyView(){const list=sessions.slice().sort((a,b)=>b.start-a.start);
+let showCal=false;
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function calView(){const byDay={};for(const s of sessions)if(s.end){(byDay[s.date]=byDay[s.date]||[]).push(s.w)}
+ const now=new Date(),first=sessions.length?new Date(Math.min(...sessions.map(s=>s.start))):now;
+ let n=(now.getFullYear()-first.getFullYear())*12+now.getMonth()-first.getMonth()+1;n=Math.max(3,Math.min(12,n));
+ const todayK=ymd(now),months=[];
+ for(let m=0;m<n;m++){const d0=new Date(now.getFullYear(),now.getMonth()-m,1),y=d0.getFullYear(),mo=d0.getMonth(),len=new Date(y,mo+1,0).getDate(),lead=(d0.getDay()+6)%7;
+  let cells='',count=0;for(let i=0;i<lead;i++)cells+='<i></i>';
+  for(let day=1;day<=len;day++){const k=y+'-'+pad(mo+1)+'-'+pad(day),w=byDay[k];if(w)count++;
+   cells+=`<i class="${w?'on':''}${k===todayK?' td':''}"${w?` aria-label="${day}: Workout ${esc(w.join(' and '))}"`:''}>${day}${w?`<small>${esc(w.join(''))}</small>`:''}</i>`}
+  months.push(`<div class="card"><div class="exh"><h3 style="font-size:18px">${d0.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><span class="unit">${count} ${count===1?'visit':'visits'}</span></div><div class="cal"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cells}</div></div>`)}
+ return `<button class="link" data-act="calback">← History</button><div class="shead"><h2>Calendar</h2><p>Red = gym day</p></div>${months.join('')}`}
+function historyView(){if(showCal)return calView();const list=sessions.slice().sort((a,b)=>b.start-a.start);
  return `<div class="shead"><h2>History</h2><p>${list.length} session${list.length===1?'':'s'}</p></div>
- <div class="card"><button class="link" data-act="csv">Copy all data as CSV</button><div id="csvbox"></div></div>
+ <div class="card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px"><button class="link" data-act="cal">Calendar view →</button><button class="link" data-act="csv">Copy all data as CSV</button><div id="csvbox" style="flex-basis:100%"></div></div>
  ${list.map(s=>`<details class="card"><summary>${esc(fmtDate(s.date))} · Workout ${esc(s.w)}<small>${s.end?Math.max(1,Math.round((s.end-s.start)/60000))+' min':'in progress'}</small></summary>
  ${sessRows(s)||'<p class="lbl">No sets logged.</p>'}
  ${s.notes?`<p class="note"><b>Notes:</b> ${esc(s.notes)}</p>`:''}
@@ -414,6 +435,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  if(act==='signout'){if(armed==='signout'){armed=null;sb&&sb.auth.signOut().then(()=>{user=null;sessions=[];cur=null;lsSet('.cache',null);mode='login';loginStep='email';render()})}else{armed='signout';b.textContent='Tap again to sign out'}return}
  if(act==='detail'){detailK=b.dataset.k;view='progress';render();scrollTo(0,0);return}
  if(act==='back'){detailK=null;render();scrollTo(0,0);return}
+ if(act==='cal'||act==='calback'){showCal=act==='cal';render();scrollTo(0,0);return}
  if(act==='start'){const w=b.dataset.w;const P=PLAN[w];cur={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),w,start:Date.now(),end:null,notes:'',ex:P.items.map(i=>exEntry(i[0],i[1]))};sessions.push(cur);lastDone=null;showLib=false;showCustom=false;save(cur);render();scrollTo(0,0);return}
  if(act==='dec'||act==='inc'){const t=setAt(b);if(!t)return;const f=b.dataset.f,E=EX[t.e.k];const stp=f==='w'?(E.st||1):(E.u==='sec'?5:1);let v;
   if(t.s[f]==null){if(act==='dec')return;v=f==='r'?(t.s.t||stp):stp}else v=t.s[f]+(act==='inc'?stp:-stp);
@@ -442,7 +464,7 @@ function onInput(ev,soon){const inp=ev.target;
 $('#app').addEventListener('input',ev=>onInput(ev,true));
 $('#app').addEventListener('change',ev=>{if(ev.target.dataset.f)onInput(ev,false)});
 $('#app').addEventListener('focusin',ev=>{if(ev.target.matches('.stp input'))ev.target.select()});
-document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-view]');if(!b)return;view=b.dataset.view;detailK=null;armed=null;render();scrollTo(0,0)});
+document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-view]');if(!b)return;view=b.dataset.view;detailK=null;showCal=false;armed=null;render();scrollTo(0,0)});
 $('#rest').addEventListener('click',stopRest);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeInfo()});
 
