@@ -153,6 +153,14 @@ svg.mc .hit,svg.mc g[data-act]{cursor:pointer}
 .login{display:grid;gap:10px;padding:16px}
 .login input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:11px;min-height:48px;padding:0 12px}
 </style>
+<style>
+.hero{padding:12px 14px;margin:4px 0 6px}.hero h2{font-size:34px}.hero .k{font-size:13px;margin:0}
+.hero ol{font-size:14px;margin:6px 0 10px;line-height:1.3}
+.go{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.go .btn{min-height:46px;font-size:16px;margin:0}
+.stats{padding:6px}.stats b{font-size:22px}
+.flags li{padding:4px 0;font-size:14px}
+</style>
 <nav><div class="wrap">
 <button data-view="today" aria-current="page">Today</button>
 <button data-view="progress">Progress</button>
@@ -289,10 +297,9 @@ function homeView(){
  ${ld?`<p class="banner"><b>Workout ${esc(ld.w)} done</b> in ${Math.max(1,Math.round((ld.end-ld.start)/60000))} min${pbs?` · ${pbs} new best${pbs>1?'s':''}`:''}.</p>`:''}
  <section class="hero"><p class="k">Next up</p><h2>Workout ${next}</h2>
  <ol>${PLAN[next].items.map(i=>`<li>${esc(EX[i[0]].n)}</li>`).join('')}</ol>
- <button class="btn w" data-act="start" data-w="${next}">Start Workout ${next}</button>
- <button class="btn o" data-act="start" data-w="${other}">Do Workout ${other} instead</button></section>
+ <div class="go"><button class="btn w" data-act="start" data-w="${next}">Start Workout ${next}</button><button class="btn o" data-act="start" data-w="${other}">Do ${other}</button></div></section>
  ${flagsHtml()}
- ${done[0]?`<div class="card"><p class="lbl">Last session · ${esc(fmtDate(done[0].date))} · Workout ${esc(done[0].w)}</p>${sessRows(done[0])}${done[0].notes?`<p class="note"><b>Notes:</b> ${esc(done[0].notes)}</p>`:''}</div>`:''}`}
+ ${done[0]?`<details class="card"><summary>Last: ${esc(fmtDate(done[0].date))} · Workout ${esc(done[0].w)}<small>${Math.max(1,Math.round((done[0].end-done[0].start)/60000))} min</small></summary>${sessRows(done[0])}${done[0].notes?`<p class="note"><b>Notes:</b> ${esc(done[0].notes)}</p>`:''}</details>`:''}`}
 
 function stepper(f,v,ph,unit){return `<div class="stp"><button data-act="dec" data-f="${f}" aria-label="Less">−</button><label class="v${unit?'':' nu'}"><input data-f="${f}" inputmode="decimal" value="${esc(v??'')}" placeholder="${esc(ph??'–')}" aria-label="${f==='w'?'Weight in kg':'Reps'}">${unit?`<span>${unit}</span>`:''}</label><button data-act="inc" data-f="${f}" aria-label="More">+</button></div>`}
 function setRow(e,i,s,j){const u=EX[e.k].u;
