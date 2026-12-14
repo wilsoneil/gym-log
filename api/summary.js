@@ -1,6 +1,6 @@
 // Private, read-only text summary of recent workouts, for a monthly review.
 // Needs ?key=SUMMARY_KEY. Uses the server-only secret key, never sent to the browser.
-const NAMES = { bss: 'Bulgarian split squat', rdl: 'RDL', incline: 'Incline DB press', curl: 'Bicep curls', row: 'Seated row', plates: 'Plate circles', situp: 'Incline sit-ups', squat: 'Squat', bench: 'DB bench press', pullup: 'Pull-ups', tri: 'Tricep pulldown', hlr: 'Hanging knee raises', backext: 'Back extensions', deadlift: 'Deadlift', ohp: 'Shoulder press', sideplank: 'Side plank', hang: 'Dead hang', captain: "Captain's chair raises" };
+const NAMES = { bss: 'Bulgarian split squat', rdl: 'RDL', incline: 'Incline DB press', curl: 'Bicep curls', row: 'Seated row', plates: 'Plate circles', situp: 'Incline sit-ups', squat: 'Squat', bench: 'DB bench press', pullup: 'Pull-ups', tri: 'Tricep pulldown', hlr: 'Hanging knee raises', backext: 'Back extensions (90°)', backext45: 'Back extensions (45°)', deadlift: 'Deadlift', ohp: 'Shoulder press', sideplank: 'Side plank', hang: 'Dead hang', captain: "Captain's chair raises" };
 const KG = new Set(['row', 'squat', 'rdl', 'tri', 'deadlift']);
 module.exports = async (req, res) => {
   const want = process.env.SUMMARY_KEY, url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
