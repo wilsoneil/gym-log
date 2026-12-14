@@ -257,25 +257,31 @@ function status(t){$('#status').textContent=t}
 let saveT=null;
 function save(s,soon){ver[s.id]=(ver[s.id]||0)+1;pend[s.id]=s;persistPend();cacheAll();
  if(soon){clearTimeout(saveT);saveT=setTimeout(()=>flush(s.id),700)}else flush(s.id)}
+const retryF={};
 async function flush(id){if(busy[id]||!sb||!user||!pend[id])return;busy[id]=true;status('Saving…');
  try{let v;do{v=ver[id];const d=clone(pend[id]);const {error}=await sb.from('sessions').upsert({id:d.id,start:d.start,data:d});if(error)throw error}while(ver[id]!==v);delete pend[id];persistPend();status('Saved ✓')}
- catch(e){status('Offline – kept on phone, retrying');setTimeout(()=>flush(id),8000)}
+ catch(e){status('Offline – kept on phone, retrying');if(!retryF[id])retryF[id]=setTimeout(()=>{retryF[id]=null;flush(id)},8000)}
  finally{busy[id]=false}}
 function mergePend(){for(const id in pend){const i=sessions.findIndex(s=>s.id===id);if(i>=0)sessions[i]=pend[id];else sessions.push(pend[id]);ver[id]=ver[id]||1}}
 async function config(){try{const c=await (await fetch('/api/config',{cache:'no-store'})).json();if(c&&c.url){lsSet('.cfg',c);return c}}catch(e){}return lsGet('.cfg',null)}
-async function load(){mode='loading';render();
- const cfg=await config();if(!cfg||!window.supabase){return offline()}
+// Reach Supabase and read all workouts. Draws nothing: 'login', 'ok', or throws when offline.
+async function connect(){const cfg=await config();if(!cfg||!window.supabase)throw new Error('offline');
  if(!sb)sb=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const {data:{session}}=await sb.auth.getSession();
- if(!session){mode='login';status('');return render()}
- user=session.user;
- try{const {data,error}=await sb.from('sessions').select('data');if(error)throw error;
-  sessions=data.map(r=>r.data).filter(s=>s&&s.id);mergePend();cacheAll();
-  mode='db';status(Object.keys(pend).length?'Syncing…':'Synced ✓');cur=sessions.find(s=>!s.end)||null;prep();render();
-  for(const id in pend)flush(id)}
+ const {data:{session}}=await sb.auth.getSession();if(!session)return 'login';
+ user=session.user;const {data,error}=await sb.from('sessions').select('data');if(error)throw error;
+ sessions=data.map(r=>r.data).filter(s=>s&&s.id);mergePend();cacheAll();return 'ok'}
+function online(redraw){const keep=cur&&cur.id;cur=sessions.find(s=>s.id===keep)||sessions.find(s=>!s.end)||null;mode='db';prep();
+ status(Object.keys(pend).length?'Syncing…':'Synced ✓');if(redraw)render();for(const id in pend)flush(id)}
+async function load(){mode='loading';render();
+ try{const r=await connect();if(r==='login'){mode='login';status('');return render()}online(true)}
  catch(e){offline()}}
+let retryT=null;
 function offline(){const c=lsGet('.cache',null);if(!c){mode='error';return render()}
- sessions=c;mergePend();mode='db';status('Offline – kept on phone');cur=sessions.find(s=>!s.end)||null;prep();render();setTimeout(()=>{if(!user)load()},15000)}
+ sessions=c;mergePend();mode='db';status('Offline – kept on phone');cur=sessions.find(s=>!s.end)||null;prep();render();retryQuietly()}
+// While offline, try again in the background. Redraw only when no workout is open, so nothing jumps mid-set.
+function retryQuietly(){clearTimeout(retryT);retryT=setTimeout(async()=>{
+ try{const r=await connect();if(r==='login'){mode='login';return render()}const busyNow=!!cur&&view==='today';online(!busyNow)}
+ catch(e){retryQuietly()}},15000)}
 async function del(id){sessions=sessions.filter(s=>s.id!==id);delete pend[id];persistPend();cacheAll();if(cur&&cur.id===id)cur=null;
  if(sb&&user){const {error}=await sb.from('sessions').delete().eq('id',id);status(error?'Delete failed – try again':'Deleted')}render()}
 function loginView(){return `<div class="card login"><h2 style="font-size:28px;margin:4px 0 8px">Sign in</h2>
