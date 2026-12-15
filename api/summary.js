@@ -6,6 +6,16 @@ module.exports = async (req, res) => {
   const want = process.env.SUMMARY_KEY, url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
   if (!want || req.query.key !== want) return res.status(404).send('Not found');
   if (!url || !key) return res.status(500).send('missing env');
+  const headers0 = { apikey: key };
+  if (key.startsWith('eyJ')) headers0.Authorization = 'Bearer ' + key;
+  // Full backup: every workout, complete data, as compact JSON.
+  if (req.query.format === 'json') {
+    const r0 = await fetch(url + '/rest/v1/sessions?select=id,start,data&order=start.asc', { headers: headers0 });
+    if (!r0.ok) return res.status(502).send('database error ' + r0.status);
+    const all = await r0.json();
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ app: 'gym-log', exportedAt: new Date().toISOString(), count: all.length, sessions: all.map(x => x.data) });
+  }
   const days = Math.min(365, Math.max(7, parseInt(req.query.days, 10) || 90));
   const since = Date.now() - days * 864e5;
   const headers = { apikey: key };
