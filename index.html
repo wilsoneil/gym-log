@@ -258,6 +258,7 @@ function status(t){$('#status').textContent=t}
 let saveT=null;
 function save(s,soon){ver[s.id]=(ver[s.id]||0)+1;pend[s.id]=s;persistPend();cacheAll();
  if(soon){clearTimeout(saveT);saveT=setTimeout(()=>flush(s.id),700)}else flush(s.id)}
+let meta={id:'_meta'};
 const retryF={};
 async function flush(id){if(busy[id]||!sb||!user||!pend[id])return;busy[id]=true;status('Saving…');
  try{let v;do{v=ver[id];const d=clone(pend[id]);const {error}=await sb.from('sessions').upsert({id:d.id,start:d.start,data:d});if(error)throw error}while(ver[id]!==v);delete pend[id];persistPend();status('Saved ✓')}
@@ -270,7 +271,7 @@ async function connect(){const cfg=await config();if(!cfg||!window.supabase)thro
  if(!sb)sb=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data:{session}}=await sb.auth.getSession();if(!session)return 'login';
  user=session.user;const {data,error}=await sb.from('sessions').select('data');if(error)throw error;
- sessions=data.map(r=>r.data).filter(s=>s&&s.id);mergePend();cacheAll();return 'ok'}
+ meta=(data.find(r=>r.data&&r.data.id==='_meta')||{}).data||meta;sessions=data.map(r=>r.data).filter(s=>s&&s.id&&s.id!=='_meta');mergePend();cacheAll();return 'ok'}
 function online(redraw){const keep=cur&&cur.id;cur=sessions.find(s=>s.id===keep)||sessions.find(s=>!s.end)||null;mode='db';prep();
  status(Object.keys(pend).length?'Syncing…':'Synced ✓');if(redraw)render();for(const id in pend)flush(id)}
 async function load(){mode='loading';render();
@@ -377,9 +378,20 @@ function calView(){const byDay={};for(const s of sessions)if(s.end){(byDay[s.dat
   if(m>0&&!count)continue;
   months.push(`<div class="card"><div class="exh"><h3 style="font-size:18px">${d0.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><span class="unit">${count} ${count===1?'visit':'visits'}</span></div><div class="cal"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cells}</div></div>`)}
  return `<button class="link" data-act="calback">← History</button><div class="shead"><h2>Calendar</h2><p>Red = gym day</p></div>${months.join('')}`}
+function backupAge(){if(!meta.lastBackup)return 'No backup yet';const d=Math.floor((Date.now()-meta.lastBackup)/864e5);return 'Last backup '+(d===0?'today':d===1?'yesterday':d+' days ago')}
+async function backup(){const stamp=today(),data={app:'gym-log',exportedAt:new Date().toISOString(),count:sessions.length,sessions:clone(sessions)};
+ const name='gym-log-backup-'+stamp+'.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'});let ok=false;
+ try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Gym log backup'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+ if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);ok=true}
+ meta={...meta,id:'_meta',lastBackup:Date.now()};
+ if(sb&&user){const {error}=await sb.from('sessions').upsert({id:'_meta',start:0,data:meta});if(error)status('Backup saved; date not synced')}
+ toast('Backup saved');render()}
+async function restore(file){try{const j=JSON.parse(await file.text());const list=(j&&j.sessions)||[];let n=0;
+ for(const s of list){if(!s||!s.id||s.id==='_meta'||sessions.some(x=>x.id===s.id))continue;sessions.push(s);save(s);n++}
+ toast(n?`Restored ${n} workout${n>1?'s':''}`:'Nothing new to restore');render()}catch(e){toast('That file isn’t a Gym log backup')}}
 function historyView(){if(showCal)return calView();const list=sessions.slice().sort((a,b)=>b.start-a.start);
  return `<div class="shead"><h2>History</h2><p>${list.length} session${list.length===1?'':'s'}</p></div>
- <div class="card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px"><button class="link" data-act="cal">Calendar view →</button><button class="link" data-act="csv">Copy all data as CSV</button><div id="csvbox" style="flex-basis:100%"></div></div>
+ <div class="card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px"><button class="link" data-act="cal">Calendar view →</button><button class="link" data-act="csv">Copy all data as CSV</button><button class="link" data-act="backup">Back up now</button><label class="link" style="display:inline-flex;align-items:center;cursor:pointer">Restore from backup<input type="file" id="restorefile" accept="application/json,.json" hidden></label><span class="note" style="flex-basis:100%;margin:0">${esc(backupAge())}. Restore only adds missing workouts, it never overwrites.</span><div id="csvbox" style="flex-basis:100%"></div></div>
  ${list.map(s=>`<details class="card"><summary>${esc(fmtDate(s.date))} · Workout ${esc(s.w)}<small>${s.end?Math.max(1,Math.round((s.end-s.start)/60000))+' min':'in progress'}</small></summary>
  ${sessRows(s)||'<p class="lbl">No sets logged.</p>'}
  ${s.notes?`<p class="note"><b>Notes:</b> ${esc(s.notes)}</p>`:''}
@@ -443,6 +455,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  if(act==='signout'){if(armed==='signout'){armed=null;sb&&sb.auth.signOut().then(()=>{user=null;sessions=[];cur=null;lsSet('.cache',null);mode='login';loginStep='email';render()})}else{armed='signout';b.textContent='Tap again to sign out'}return}
  if(act==='detail'){detailK=b.dataset.k;view='progress';render();scrollTo(0,0);return}
  if(act==='back'){detailK=null;render();scrollTo(0,0);return}
+ if(act==='backup'){backup();return}
  if(act==='cal'||act==='calback'){showCal=act==='cal';render();scrollTo(0,0);return}
  if(act==='start'){const w=b.dataset.w;const P=PLAN[w];cur={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),w,start:Date.now(),end:null,notes:'',ex:P.items.map(i=>exEntry(i[0],i[1]))};sessions.push(cur);lastDone=null;showLib=false;showCustom=false;save(cur);render();scrollTo(0,0);return}
  if(act==='dec'||act==='inc'){const t=setAt(b);if(!t)return;const f=b.dataset.f,E=EX[t.e.k];const stp=f==='w'?(E.st||1):(E.u==='sec'?5:1);let v;
@@ -471,6 +484,7 @@ function onInput(ev,soon){const inp=ev.target;
  if(inp.dataset.f){const t=setAt(inp);if(!t)return;t.s[inp.dataset.f]=num(inp.value);afterChange(t,soon)}}
 $('#app').addEventListener('input',ev=>onInput(ev,true));
 $('#app').addEventListener('change',ev=>{if(ev.target.dataset.f)onInput(ev,false)});
+$('#app').addEventListener('change',ev=>{if(ev.target.id==='restorefile'&&ev.target.files[0])restore(ev.target.files[0])});
 $('#app').addEventListener('focusin',ev=>{if(ev.target.matches('.stp input'))ev.target.select()});
 document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-view]');if(!b)return;view=b.dataset.view;detailK=null;showCal=false;armed=null;render();scrollTo(0,0)});
 $('#rest').addEventListener('click',stopRest);

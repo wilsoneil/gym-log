@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   if (key.startsWith('eyJ')) headers0.Authorization = 'Bearer ' + key;
   // Full backup: every workout, complete data, as compact JSON.
   if (req.query.format === 'json') {
-    const r0 = await fetch(url + '/rest/v1/sessions?select=id,start,data&order=start.asc', { headers: headers0 });
+    const r0 = await fetch(url + '/rest/v1/sessions?select=id,start,data&id=neq._meta&order=start.asc', { headers: headers0 });
     if (!r0.ok) return res.status(502).send('database error ' + r0.status);
     const all = await r0.json();
     res.setHeader('Cache-Control', 'no-store');
@@ -23,7 +23,14 @@ module.exports = async (req, res) => {
   const r = await fetch(url + '/rest/v1/sessions?select=data&start=gte.' + since + '&order=start.asc', { headers });
   if (!r.ok) return res.status(502).send('database error ' + r.status);
   const rows = (await r.json()).map(x => x.data).filter(s => s && s.end);
-  const lines = ['Gym log summary, last ' + days + ' days, ' + rows.length + ' finished sessions', 'Weights in kg; "2x22kg" means a dumbbell of 22kg in each hand.', ''];
+  let backupLine = 'Last backup: never';
+  try {
+    const m = await fetch(url + '/rest/v1/sessions?select=data&id=eq._meta', { headers });
+    const md = m.ok ? await m.json() : [];
+    const lb = md[0] && md[0].data && md[0].data.lastBackup;
+    if (lb) backupLine = 'Last backup: ' + new Date(lb).toISOString().slice(0, 10) + ' (' + Math.floor((Date.now() - lb) / (30.44 * 864e5)) + ' months ago)';
+  } catch (e) {}
+  const lines = ['Gym log summary, last ' + days + ' days, ' + rows.length + ' finished sessions', backupLine, 'Weights in kg; "2x22kg" means a dumbbell of 22kg in each hand.', ''];
   for (const s of rows) {
     const mins = Math.max(1, Math.round((s.end - s.start) / 60000));
     lines.push(s.date + ' · Workout ' + s.w + ' · ' + mins + ' min');
