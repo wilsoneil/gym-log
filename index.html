@@ -210,7 +210,7 @@ const EX={
  captain:{n:"Captain's chair raises",u:'bw',s:2,r:10,x:1}
 };
 const PLAN={
- A:{items:[['bss'],['rdl'],['incline','1'],['curl','1'],['row','2'],['plates','2'],['situp']],mob:['Hip 90/90s + 5 lift-offs a side','Seated leg lifts 2×10','Deficit calf raises 1×15 each leg']},
+ A:{items:[['bss'],['incline','1'],['curl','1'],['row','2'],['plates','2'],['situp'],['rdl']],mob:['Hip 90/90s + 5 lift-offs a side','Seated leg lifts 2×10','Deficit calf raises 1×15 each leg']},
  B:{items:[['squat'],['bench','1'],['pullup','1'],['tri','2'],['plates','2'],['hlr'],['backext']],mob:['Hip 90/90s + 5 lift-offs a side','Adductor stretch','Deficit calf raises 1×15 each leg']}
 };
 const WARMUP=['Hand walkouts','Thread the needle','Cobra','World’s greatest stretch','Band pull-aparts ×10','Band pass-throughs ×10','Band external rotations ×10 each arm'];
@@ -459,7 +459,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  if(act==='cal'||act==='calback'){showCal=act==='cal';render();scrollTo(0,0);return}
  if(act==='start'){const w=b.dataset.w;const P=PLAN[w];cur={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),w,start:Date.now(),end:null,notes:'',ex:P.items.map(i=>exEntry(i[0],i[1]))};sessions.push(cur);lastDone=null;showLib=false;showCustom=false;save(cur);render();scrollTo(0,0);return}
  if(act==='dec'||act==='inc'){const t=setAt(b);if(!t)return;const f=b.dataset.f,E=EX[t.e.k];const stp=f==='w'?(E.st||1):(E.u==='sec'?5:1);let v;
-  if(t.s[f]==null){if(act==='dec')return;v=f==='r'?(t.s.t||stp):stp}else v=t.s[f]+(act==='inc'?stp:-stp);
+  if(t.s[f]==null){if(act==='dec'){if(f!=='r'||!t.s.t)return;v=t.s.t-stp}else v=f==='r'?(t.s.t||stp):stp}else v=t.s[f]+(act==='inc'?stp:-stp);
   v=Math.max(0,+v.toFixed(2));t.s[f]=v;t.row.querySelector(`input[data-f="${f}"]`).value=v;afterChange(t,true);return}
  if(act==='delset'){const t=setAt(b);if(!t)return;t.e.sets.splice(+t.row.dataset.j,1);save(cur);render();return}
  if(act==='addset'){const i=+b.dataset.i,e=cur.ex[i],E=EX[e.k];const l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:(isW(e.k)?E.w??null:null),r:null,t:l?(l.r||l.t||null):(E.r??null),d:false});save(cur);render();if(sheetI!=null)openInfo(i);return}
