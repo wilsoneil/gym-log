@@ -11,7 +11,8 @@ A phone-first workout logger for an A/B strength routine: quick set logging with
    - `SUPABASE_ANON_KEY` – the publishable (anon) key
    - `SUPABASE_SERVICE_KEY` – the secret (service role) key, used only by `/api/summary`
    - `SUMMARY_KEY` – any long random string, required to read `/api/summary`
-3. In Supabase Auth, set the Site URL to the Vercel address.
+   - `OWNER_USER_ID` – optional: your Supabase user id. `/api/summary` only reads this account's workouts; if unset, it uses the first account created.
+3. In Supabase Auth, set the Site URL to the Vercel address. After signing in once, turn off "Allow new users to sign up" (the app's login form never creates accounts).
 
 ## Functions
 - `/api/config` – public connection settings for the page
