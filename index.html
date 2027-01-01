@@ -449,7 +449,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  if(act==='info')return openInfo(+b.dataset.i);
  if(act!=='discard'&&act!=='del'&&act!=='signout'&&armed){armed=null}
  if(act==='retry')return load();
- if(act==='lsend'){loginEmail=($('#lemail').value||'').trim();if(!loginEmail)return;loginMsg='';b.disabled=true;sb.auth.signInWithOtp({email:loginEmail,options:{emailRedirectTo:location.origin,shouldCreateUser:true}}).then(({error})=>{loginMsg=error?error.message:'';if(!error)loginStep='code';render()});return}
+ if(act==='lsend'){loginEmail=($('#lemail').value||'').trim();if(!loginEmail)return;loginMsg='';b.disabled=true;sb.auth.signInWithOtp({email:loginEmail,options:{emailRedirectTo:location.origin,shouldCreateUser:false}}).then(({error})=>{loginMsg=error?error.message:'';if(!error)loginStep='code';render()});return}
  if(act==='lverify'){const token=($('#lcode').value||'').trim();if(!token)return;b.disabled=true;sb.auth.verifyOtp({email:loginEmail,token,type:'email'}).then(({error})=>{if(error){loginMsg=error.message;render()}else load()});return}
  if(act==='lback'){loginStep='email';loginMsg='';render();return}
  if(act==='signout'){if(armed==='signout'){armed=null;sb&&sb.auth.signOut().then(()=>{user=null;sessions=[];cur=null;lsSet('.cache',null);mode='login';loginStep='email';render()})}else{armed='signout';b.textContent='Tap again to sign out'}return}
